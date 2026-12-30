@@ -1,0 +1,292 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   TaskFlow Design System — Dual Theme Tokens (Light & Dark)
+   Strict 4px/8px grid, restrained zinc neutrals, crisp 1px hairlines.
+   ============================================================================ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-app: #f7f7f8;
+  --bg-sidebar: #f1f2f4;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #fafafa;
+  --bg-surface-active: #f4f4f6;
+  --bg-subtle: #eff0f3;
+  --bg-elevated: #ffffff;
+  --bg-column: #f0f1f4;
+  --bg-overlay: rgba(17, 19, 24, 0.36);
+
+  /* Borders */
+  --border-subtle: rgba(15, 23, 42, 0.06);
+  --border: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.18);
+
+  /* Typography */
+  --text-primary: #111318;
+  --text-secondary: #4b5262;
+  --text-tertiary: #757d8f;
+  --text-muted: #98a0b2;
+
+  /* Brand Accent (Refined Indigo) */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-subtle: rgba(79, 70, 229, 0.09);
+  --accent-ring: rgba(79, 70, 229, 0.28);
+  --accent-text: #4338ca;
+
+  /* Semantics */
+  --danger: #dc2626;
+  --danger-subtle: rgba(220, 38, 38, 0.09);
+  --warning: #d97706;
+  --warning-subtle: rgba(217, 119, 6, 0.10);
+  --success: #059669;
+  --success-subtle: rgba(5, 150, 105, 0.10);
+  --info: #2563eb;
+  --info-subtle: rgba(37, 99, 235, 0.09);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --shadow-card-hover: 0 4px 12px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.10);
+  --shadow-popover: 0 12px 32px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  --shadow-modal: 0 24px 60px -12px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.08);
+  --shadow-drag: 0 18px 40px -8px rgba(15, 23, 42, 0.22), 0 6px 14px -4px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(79, 70, 229, 0.35);
+
+  /* Fonts */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing rhythm */
+  --header-h: 48px;
+  --sidebar-w: 244px;
+  --sidebar-w-collapsed: 60px;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-app: #0c0d10;
+  --bg-sidebar: #111216;
+  --bg-surface: #16181e;
+  --bg-surface-hover: #1b1d25;
+  --bg-surface-active: #20232d;
+  --bg-subtle: #1c1e26;
+  --bg-elevated: #1b1d24;
+  --bg-column: #121318;
+  --bg-overlay: rgba(0, 0, 0, 0.62);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.055);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  /* Typography */
+  --text-primary: #eceef2;
+  --text-secondary: #a1a7b6;
+  --text-tertiary: #737a8c;
+  --text-muted: #525866;
+
+  /* Brand Accent */
+  --accent: #6366f1;
+  --accent-hover: #7577f5;
+  --accent-subtle: rgba(99, 102, 241, 0.15);
+  --accent-ring: rgba(99, 102, 241, 0.38);
+  --accent-text: #a5b4fc;
+
+  /* Semantics */
+  --danger: #f87171;
+  --danger-subtle: rgba(248, 113, 113, 0.13);
+  --warning: #fbbf24;
+  --warning-subtle: rgba(251, 191, 36, 0.13);
+  --success: #34d399;
+  --success-subtle: rgba(52, 211, 153, 0.13);
+  --info: #60a5fa;
+  --info-subtle: rgba(96, 165, 250, 0.13);
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 0 0 1px rgba(255, 255, 255, 0.075);
+  --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.13);
+  --shadow-popover: 0 16px 40px -4px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.10);
+  --shadow-modal: 0 28px 70px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.10);
+  --shadow-drag: 0 24px 48px -8px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(99, 102, 241, 0.5);
+}
+
+/* Base layer */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+.font-mono-id {
+  font-family: var(--font-mono);
+  font-feature-settings: 'tnum' 1, 'cv02' 1;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus visibility */
+:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: 1px;
+}
+
+/* Custom thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-muted);
+}
+
+/* Subtle micro-animations */
+@keyframes tf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tf-scale-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tf-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tf-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes tf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: tf-fade-in 140ms ease-out both;
+}
+
+.animate-scale-in {
+  animation: tf-scale-in 170ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-popover-in {
+  animation: tf-popover-in 130ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-in {
+  animation: tf-drawer-in 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-toast-in {
+  animation: tf-toast-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Utility component surfaces */
+.tf-card {
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  transition: box-shadow 150ms ease, background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.tf-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.tf-card-drag {
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-drag);
+  transform: rotate(1.5deg) scale(1.02);
+  cursor: grabbing;
+}
+
+.tf-popover {
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-popover);
+}
+
+.tf-modal {
+  background-color: var(--bg-elevated);
+  box-shadow: var(--shadow-modal);
+}
+
+/* Selection styling */
+::selection {
+  background-color: var(--accent-subtle);
+  color: var(--text-primary);
+}
+
