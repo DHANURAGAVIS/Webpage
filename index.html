@@ -18,12 +18,15 @@
       (function () {
         try {
           var raw = localStorage.getItem('taskflow_state_v1');
-          var theme = 'dark';
+          var theme = 'light';
           if (raw) {
             var parsed = JSON.parse(raw);
             if (parsed && parsed.settings && parsed.settings.theme) {
               theme = parsed.settings.theme;
             }
+          }
+          if (!localStorage.getItem('taskflow_light_default_applied')) {
+            theme = 'light';
           }
           var resolved =
             theme === 'system'
@@ -34,8 +37,8 @@
           document.documentElement.classList.toggle('dark', resolved === 'dark');
           document.documentElement.dataset.theme = resolved;
         } catch (e) {
-          document.documentElement.classList.add('dark');
-          document.documentElement.dataset.theme = 'dark';
+          document.documentElement.classList.remove('dark');
+          document.documentElement.dataset.theme = 'light';
         }
       })();
     </script>

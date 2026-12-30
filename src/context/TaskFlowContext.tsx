@@ -30,16 +30,30 @@ const DEFAULT_FILTERS: FilterState = {
 function loadInitialState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createSeedState();
+    const seed = createSeedState();
+    const lightDefaultApplied = localStorage.getItem('taskflow_light_default_applied') === '1';
+
+    if (!raw) {
+      localStorage.setItem('taskflow_light_default_applied', '1');
+      return seed;
+    }
+
     const parsed = JSON.parse(raw) as Partial<AppState>;
     if (!parsed || !Array.isArray(parsed.tasks) || !Array.isArray(parsed.projects)) {
-      return createSeedState();
+      localStorage.setItem('taskflow_light_default_applied', '1');
+      return seed;
     }
-    const seed = createSeedState();
+
+    const mergedSettings = { ...seed.settings, ...(parsed.settings ?? {}) };
+    if (!lightDefaultApplied) {
+      mergedSettings.theme = 'light';
+      localStorage.setItem('taskflow_light_default_applied', '1');
+    }
+
     return {
       ...seed,
       ...parsed,
-      settings: { ...seed.settings, ...(parsed.settings ?? {}) },
+      settings: mergedSettings,
       collapsedColumns: Array.isArray(parsed.collapsedColumns) ? parsed.collapsedColumns : [],
     };
   } catch {
@@ -139,7 +153,7 @@ export function TaskFlowProvider({ children }: { children: React.ReactNode }) {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [systemDark, setSystemDark] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)').matches : true
+    typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
   );
 
   const toastTimers = useRef<Map<string, number>>(new Map());

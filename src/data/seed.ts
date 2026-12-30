@@ -494,7 +494,7 @@ export function createSeedState(): AppState {
       { id: 'act-6', actorId: 'm-liam', action: 'completed', taskId: 'TF-113', taskTitle: 'Fix duplicate keyboard shortcut firing inside inputs', createdAt: h(15) },
     ],
     settings: {
-      theme: 'dark',
+      theme: 'light',
       density: 'comfortable',
       showTaskIds: true,
       showSubtaskProgress: true,

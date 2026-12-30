@@ -1,19 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   BatteryCharging,
   BatteryFull,
   BatteryMedium,
-  Clock,
+  Calendar,
+  Check,
   Flame,
   FolderPlus,
-  Inbox,
-  Kanban,
   Plus,
+  Sparkles,
 } from 'lucide-react';
 import { useTaskFlow } from '../../context/TaskFlowContext';
-import { toISODate } from '../../utils/dates';
-import { isDueSoon, isOverdue } from '../../utils/dates';
+import { formatDueDate, isDueSoon, isOverdue, toISODate } from '../../utils/dates';
 import {
   computeStreak,
   EnergyLevel,
@@ -25,6 +24,10 @@ import { FocusTimerWidget } from '../dashboard/FocusTimerWidget';
 import { StudyHeatmapWidget } from '../dashboard/StudyHeatmapWidget';
 import { WeeklyPlannerWidget } from '../dashboard/SmartWidgets';
 import { ScratchpadWidget, SmartNextPicker } from '../dashboard/SmartPickAndNotes';
+import { PriorityGlyph } from '../ui/Glyphs';
+
+type DashboardTab = 'today' | 'progress' | 'planner';
+type TaskFilter = 'due' | 'all';
 
 function getGreeting(): string {
   const hour = new Date().getHours();
@@ -77,10 +80,12 @@ export function OverviewView() {
     createTask,
     moveTask,
     setCreateProjectModalOpen,
-    unreadInboxCount,
     notify,
   } = useTaskFlow();
 
+  const [tab, setTab] = useState<DashboardTab>('today');
+  const [taskFilter, setTaskFilter] = useState<TaskFilter>('due');
+  const [quickTitle, setQuickTitle] = useState('');
   const [student, setStudent] = useState<StudentDashboardState>(loadStudentState);
   const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
   const [externalStartNonce, setExternalStartNonce] = useState(0);
@@ -102,7 +107,21 @@ export function OverviewView() {
     [state.tasks]
   );
 
-  // Pick a default focus task automatically if none selected
+  const visibleTodayTasks = useMemo(() => {
+    const base =
+      taskFilter === 'due'
+        ? openTasks.filter((t) => isOverdue(t.dueDate, false) || isDueSoon(t.dueDate, false))
+        : openTasks;
+
+    const sorted = [...base].sort((a, b) => {
+      if (!a.dueDate && !b.dueDate) return 0;
+      if (!a.dueDate) return 1;
+      if (!b.dueDate) return -1;
+      return a.dueDate.localeCompare(b.dueDate);
+    });
+    return sorted.slice(0, 8);
+  }, [openTasks, taskFilter]);
+
   useEffect(() => {
     if (!focusTaskId && openTasks.length > 0) {
       setFocusTaskId(openTasks[0].id);
@@ -148,7 +167,7 @@ export function OverviewView() {
       });
       notify({
         title: `Focus session logged (+${minutes}m)`,
-        description: 'Your study streak heatmap has been updated.',
+        description: 'Study Progress heatmap updated.',
         tone: 'success',
       });
     },
@@ -178,10 +197,24 @@ export function OverviewView() {
     [moveTask, todayISO]
   );
 
+  const handleQuickAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = quickTitle.trim();
+    if (!clean) return;
+    createTask({
+      title: clean,
+      status: 'todo',
+      priority: 'medium',
+      dueDate: taskFilter === 'due' ? todayISO : null,
+      assigneeId: state.settings.currentUserId,
+    });
+    setQuickTitle('');
+  };
+
   const handleStartFocusOnTask = (taskId: string) => {
     setFocusTaskId(taskId);
+    setTab('today');
     setExternalStartNonce((n) => n + 1);
-    document.getElementById('tf-focus-studio')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
   const handleConvertNoteToTask = (line: string) => {
@@ -191,7 +224,6 @@ export function OverviewView() {
       priority: 'medium',
       assigneeId: state.settings.currentUserId,
     });
-    // Remove the converted top line from scratchpad
     setStudent((prev) => {
       const lines = prev.scratchpad.split('\n');
       const idx = lines.findIndex((l) => l.replace(/^[-*•]\s*/, '').trim() === line);
@@ -200,120 +232,322 @@ export function OverviewView() {
     });
   };
 
+  const tabs: { id: DashboardTab; label: string }[] = [
+    { id: 'today', label: 'Today' },
+    { id: 'progress', label: 'Study Progress' },
+    { id: 'planner', label: 'Planner & Notes' },
+  ];
+
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 sm:px-6 sm:py-6">
-      <div className="mx-auto max-w-[1200px] space-y-5">
-        {/* Personalized Student Header + Energy Switcher + Live Chips */}
-        <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+    <div className="h-full overflow-y-auto bg-[var(--bg-app)] px-5 py-7 sm:px-8 sm:py-8">
+      <div className="mx-auto max-w-[1040px]">
+        {/* Calm, spacious greeting header */}
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-[var(--text-tertiary)]">
-                {new Date().toLocaleDateString('en-US', {
-                  weekday: 'long',
-                  month: 'long',
-                  day: 'numeric',
-                })}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-orange-500/12 px-2 py-0.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 tabular-nums">
-                <Flame className="h-3 w-3" />
-                {streak}d streak
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-text)] tabular-nums">
-                <Clock className="h-3 w-3" />
-                {todayLog.minutes}m today
-              </span>
-              {dueSoonCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveView('list')}
-                  className="inline-flex items-center gap-1 rounded-full bg-[var(--warning-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)] tabular-nums hover:opacity-85 cursor-pointer"
-                >
-                  {dueSoonCount} due soon
-                </button>
-              )}
-              {unreadInboxCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setActiveView('inbox')}
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer tabular-nums"
-                >
-                  <Inbox className="h-3 w-3" />
-                  {unreadInboxCount} unread
-                </button>
-              )}
-            </div>
-
-            <h2 className="mt-1.5 text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-tight">
-              {getGreeting()}, {firstName} — ready to study?
+            <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.025em] text-[var(--text-primary)] leading-tight">
+              {getGreeting()}, {firstName}
             </h2>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] text-[var(--text-tertiary)]">
+              <span className="tabular-nums">
+                {dueSoonCount === 0 ? 'Nothing due soon' : `${dueSoonCount} task${dueSoonCount === 1 ? '' : 's'} due soon`}
+              </span>
+              <span className="text-[var(--text-muted)]">·</span>
+              <span className="inline-flex items-center gap-1 tabular-nums text-[var(--text-secondary)]">
+                <Flame className="h-3.5 w-3.5 text-orange-500" />
+                {streak}-day streak
+              </span>
+              <span className="text-[var(--text-muted)]">·</span>
+              <span className="tabular-nums">{todayLog.minutes} min focused today</span>
+            </p>
           </div>
 
-          {/* Interactive Energy Mode Selector */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11.5px] font-medium text-[var(--text-tertiary)]">Energy:</span>
-            <div className="inline-flex rounded-lg border border-[var(--border)] bg-[var(--bg-sidebar)] p-0.5">
-              {ENERGY_OPTIONS.map((opt) => {
-                const active = student.energy === opt.id;
-                return (
+          <button
+            type="button"
+            onClick={() => setActiveView('board')}
+            className="inline-flex h-8 w-fit items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-[12.5px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] cursor-pointer"
+          >
+            Open Kanban board
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </header>
+
+        {/* Clean underline tab navigation — keeps each screen calm and focused */}
+        <nav
+          aria-label="Dashboard sections"
+          className="mt-6 flex items-center gap-6 border-b border-[var(--border)]"
+        >
+          {tabs.map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`relative pb-2.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
+                }`}
+              >
+                {item.label}
+                {active && (
+                  <span className="absolute inset-x-0 bottom-[-1px] h-[2px] rounded-full bg-[var(--accent)]" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Tab Content — spacious, clean, only 2 focused panels at a time */}
+        <div className="mt-6">
+          {tab === 'today' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left: Clean Task Checklist */}
+              <section className="lg:col-span-7">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-subtle)] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setTaskFilter('due')}
+                      className={`rounded-md px-3 py-1 text-[12px] font-medium transition-all cursor-pointer ${
+                        taskFilter === 'due'
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                          : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      Due soon ({dueSoonCount})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTaskFilter('all')}
+                      className={`rounded-md px-3 py-1 text-[12px] font-medium transition-all cursor-pointer ${
+                        taskFilter === 'all'
+                          ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                          : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      All open ({openTasks.length})
+                    </button>
+                  </div>
+
                   <button
-                    key={opt.id}
                     type="button"
-                    onClick={() => setStudent((prev) => ({ ...prev, energy: opt.id }))}
-                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11.5px] font-medium transition-all cursor-pointer ${
-                      active
-                        ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
-                        : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
-                    }`}
+                    onClick={() => setActiveView('list')}
+                    className="text-[12px] font-medium text-[var(--text-tertiary)] hover:text-[var(--accent-text)] transition-colors cursor-pointer"
                   >
-                    {opt.icon}
-                    <span>{opt.label}</span>
+                    See full list
                   </button>
-                );
-              })}
+                </div>
+
+                {/* Simple quick-add bar */}
+                <form onSubmit={handleQuickAdd} className="mb-4 flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Plus className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                    <input
+                      type="text"
+                      value={quickTitle}
+                      onChange={(e) => setQuickTitle(e.target.value)}
+                      placeholder="Add a task for today..."
+                      aria-label="Add a task"
+                      className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] pl-9 pr-3 text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-ring)]"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={!quickTitle.trim()}
+                    className="h-10 shrink-0 rounded-xl bg-[var(--accent)] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-40 cursor-pointer"
+                  >
+                    Add
+                  </button>
+                </form>
+
+                {/* Clean airy task list */}
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg-surface)] divide-y divide-[var(--border-subtle)] overflow-hidden">
+                  {visibleTodayTasks.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                      <Sparkles className="h-5 w-5 text-[var(--success)]" />
+                      <p className="mt-2.5 text-[14px] font-medium text-[var(--text-primary)]">
+                        All clear for now
+                      </p>
+                      <p className="mt-1 text-[12.5px] text-[var(--text-tertiary)]">
+                        Add a new task above or switch to “All open”.
+                      </p>
+                    </div>
+                  ) : (
+                    visibleTodayTasks.map((task) => {
+                      const project = state.projects.find((p) => p.id === task.projectId);
+                      const overdue = isOverdue(task.dueDate, false);
+                      const soon = isDueSoon(task.dueDate, false);
+                      return (
+                        <div
+                          key={task.id}
+                          onClick={() => setSelectedTaskId(task.id)}
+                          className="group flex cursor-pointer items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-[var(--bg-surface-hover)]"
+                        >
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCompleteTask(task.id);
+                            }}
+                            aria-label={`Complete ${task.title}`}
+                            title="Mark done"
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] border-[var(--border-strong)] bg-white text-transparent transition-all hover:border-[var(--success)] hover:bg-[var(--success-subtle)] hover:text-[var(--success)] dark:bg-transparent cursor-pointer"
+                          >
+                            <Check className="h-3 w-3 stroke-[2.5]" />
+                          </button>
+
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-[13.5px] font-medium text-[var(--text-primary)]">
+                              {task.title}
+                            </div>
+                            <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-[var(--text-tertiary)]">
+                              {project && (
+                                <span className="inline-flex items-center gap-1.5">
+                                  <span
+                                    style={{ backgroundColor: project.color }}
+                                    className="h-1.5 w-1.5 rounded-full"
+                                  />
+                                  {project.name}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <PriorityGlyph priority={task.priority} size={12} className="shrink-0 opacity-85" />
+
+                          {task.dueDate && (
+                            <span
+                              className={`tabular-nums inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-medium ${
+                                overdue
+                                  ? 'bg-[var(--danger-subtle)] text-[var(--danger)]'
+                                  : soon
+                                    ? 'bg-[var(--warning-subtle)] text-[var(--warning)]'
+                                    : 'text-[var(--text-tertiary)]'
+                              }`}
+                            >
+                              <Calendar className="h-3 w-3" />
+                              {formatDueDate(task.dueDate)}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+
+              {/* Right: Single Calm Focus Timer */}
+              <div className="lg:col-span-5">
+                <FocusTimerWidget
+                  openTasks={openTasks}
+                  selectedTaskId={focusTaskId}
+                  onSelectTask={setFocusTaskId}
+                  sessionsToday={todayLog.sessions}
+                  minutesToday={todayLog.minutes}
+                  dailyGoal={student.dailyGoalSessions}
+                  onChangeGoal={(next) => setStudent((prev) => ({ ...prev, dailyGoalSessions: next }))}
+                  onCompleteSession={recordSession}
+                  onCompleteTask={handleCompleteTask}
+                  externalStartNonce={externalStartNonce}
+                />
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveView('board')}
-              className="hidden sm:inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-            >
-              <Kanban className="h-3.5 w-3.5" />
-              Board
-            </button>
-          </div>
-        </div>
+          )}
 
-        {/* Asymmetric Interactive Bento Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-          {/* Left Hero Column: Focus Timer Studio */}
-          <div id="tf-focus-studio" className="lg:col-span-4 flex flex-col">
-            <FocusTimerWidget
-              openTasks={openTasks}
-              selectedTaskId={focusTaskId}
-              onSelectTask={setFocusTaskId}
-              sessionsToday={todayLog.sessions}
-              minutesToday={todayLog.minutes}
-              dailyGoal={student.dailyGoalSessions}
-              onChangeGoal={(next) => setStudent((prev) => ({ ...prev, dailyGoalSessions: next }))}
-              onCompleteSession={recordSession}
-              onCompleteTask={handleCompleteTask}
-              externalStartNonce={externalStartNonce}
-            />
-          </div>
+          {tab === 'progress' && (
+            <div className="space-y-6">
+              {/* Energy switcher + Smart Recommendation */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[12.5px] font-medium text-[var(--text-secondary)]">
+                    How is your energy right now?
+                  </span>
+                  <div className="inline-flex rounded-lg bg-[var(--bg-subtle)] p-0.5">
+                    {ENERGY_OPTIONS.map((opt) => {
+                      const active = student.energy === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setStudent((prev) => ({ ...prev, energy: opt.id }))}
+                          className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[var(--shadow-xs)]'
+                              : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {opt.icon}
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-          {/* Right 8 Columns: Smart Pick + Heatmap + (Weekly Planner & Scratchpad) */}
-          <div className="lg:col-span-8 flex flex-col gap-3.5">
-            <SmartNextPicker
-              openTasks={openTasks}
-              projects={state.projects}
-              energy={student.energy}
-              onStartFocus={handleStartFocusOnTask}
-              onComplete={handleCompleteTask}
-              onOpenTask={(id) => setSelectedTaskId(id)}
-            />
+                <SmartNextPicker
+                  openTasks={openTasks}
+                  projects={state.projects}
+                  energy={student.energy}
+                  onStartFocus={handleStartFocusOnTask}
+                  onComplete={handleCompleteTask}
+                  onOpenTask={(id) => setSelectedTaskId(id)}
+                />
+              </div>
 
-            <StudyHeatmapWidget history={student.history} bestStreak={student.bestStreak} />
+              {/* 12-week heatmap */}
+              <StudyHeatmapWidget history={student.history} bestStreak={student.bestStreak} />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 flex-1">
+              {/* Course / Project Progress Rings */}
+              <section>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
+                    Courses & projects
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setCreateProjectModalOpen(true)}
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
+                  >
+                    <FolderPlus className="h-3.5 w-3.5" />
+                    New course
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  {projectSummaries.map(({ project, total, done, open, pct, overdue }) => (
+                    <button
+                      key={project.id}
+                      type="button"
+                      onClick={() => {
+                        setFilters((prev) => ({ ...prev, projectId: project.id, onlyOverdue: false }));
+                        setActiveView('board');
+                      }}
+                      className="tf-card group flex items-center gap-3.5 rounded-xl p-4 text-left cursor-pointer"
+                    >
+                      <MiniProgressRing pct={pct} color={project.color} size={46} />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-text)] transition-colors">
+                          {project.name}
+                        </div>
+                        <div className="mt-0.5 text-[11.5px] text-[var(--text-tertiary)] tabular-nums">
+                          {done}/{total} done · {open} left
+                        </div>
+                        {overdue > 0 && (
+                          <div className="mt-0.5 text-[11px] font-medium text-[var(--danger)]">
+                            {overdue} overdue
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {tab === 'planner' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
               <WeeklyPlannerWidget
                 tasks={state.tasks}
                 projects={state.projects}
@@ -337,73 +571,8 @@ export function OverviewView() {
                 onConvertLineToTask={handleConvertNoteToTask}
               />
             </div>
-          </div>
+          )}
         </div>
-
-        {/* Bottom Track / Course Mastery Rings */}
-        <section>
-          <div className="mb-2.5 flex items-center justify-between px-0.5">
-            <div>
-              <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
-                Courses & project mastery
-              </h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCreateProjectModalOpen(true)}
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent-text)] hover:underline cursor-pointer"
-            >
-              <FolderPlus className="h-3.5 w-3.5" />
-              New track
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {projectSummaries.map(({ project, total, done, open, pct, overdue }) => (
-              <button
-                key={project.id}
-                type="button"
-                onClick={() => {
-                  setFilters((prev) => ({ ...prev, projectId: project.id, onlyOverdue: false }));
-                  setActiveView('board');
-                }}
-                className="tf-card group flex items-center gap-3.5 rounded-xl p-3.5 text-left cursor-pointer"
-              >
-                <MiniProgressRing pct={pct} color={project.color} size={46} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-text)] transition-colors">
-                      {project.name}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 text-[11.5px] text-[var(--text-tertiary)] tabular-nums">
-                    {done}/{total} done · {open} left
-                  </div>
-                  <div className="mt-1 flex items-center justify-between text-[11px]">
-                    {overdue > 0 ? (
-                      <span className="font-medium text-[var(--danger)]">{overdue} overdue</span>
-                    ) : (
-                      <span className="text-[var(--text-muted)] group-hover:text-[var(--text-secondary)] inline-flex items-center gap-0.5 transition-colors">
-                        Open board <ArrowRight className="h-3 w-3" />
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </button>
-            ))}
-
-            {projectSummaries.length < 4 && (
-              <button
-                type="button"
-                onClick={() => setCreateProjectModalOpen(true)}
-                className="flex min-h-[76px] items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--border-strong)] text-[12.5px] font-medium text-[var(--text-tertiary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)] transition-colors cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                Add course or project
-              </button>
-            )}
-          </div>
-        </section>
       </div>
     </div>
   );
