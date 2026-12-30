@@ -69,9 +69,11 @@ export function TopBar() {
             </>
           )}
 
-          <span className="hidden lg:inline-block truncate text-[12px] text-[var(--text-tertiary)] ml-1">
-            · {meta.subtitle}
-          </span>
+          {activeView !== 'overview' && (
+            <span className="hidden lg:inline-block truncate text-[12px] text-[var(--text-tertiary)] ml-1">
+              · {meta.subtitle}
+            </span>
+          )}
         </div>
       </div>
 

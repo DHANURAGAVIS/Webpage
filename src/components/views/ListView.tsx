@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Check, Trash2, X } from 'lucide-react';
+import { ArrowDown, Calendar, Check, Trash2, X } from 'lucide-react';
 import { useTaskFlow } from '../../context/TaskFlowContext';
 import { filterAndSortTasks } from '../../utils/filterTasks';
 import { PRIORITIES, STATUSES, STATUS_MAP } from '../../utils/constants';
@@ -15,6 +15,7 @@ export function ListView() {
   const {
     state,
     filters,
+    setFilters,
     resetFilters,
     setSelectedTaskId,
     updateTask,
@@ -22,6 +23,13 @@ export function ListView() {
     bulkUpdateTasks,
     bulkDeleteTasks,
   } = useTaskFlow();
+
+  const toggleSort = (field: 'title' | 'priority' | 'dueDate') => {
+    setFilters((prev) => ({
+      ...prev,
+      sortBy: prev.sortBy === field ? 'manual' : field,
+    }));
+  };
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -85,12 +93,39 @@ export function ListView() {
                   </button>
                 </th>
                 <th className="w-[74px] px-2">ID</th>
-                <th className="min-w-[220px] px-2">Task</th>
+                <th className="min-w-[220px] px-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('title')}
+                    className="inline-flex items-center gap-1 uppercase tracking-[0.05em] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  >
+                    Task
+                    {filters.sortBy === 'title' && <ArrowDown className="h-3 w-3 text-[var(--accent)]" />}
+                  </button>
+                </th>
                 <th className="w-[132px] px-2">Status</th>
-                <th className="w-[112px] px-2">Priority</th>
+                <th className="w-[112px] px-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('priority')}
+                    className="inline-flex items-center gap-1 uppercase tracking-[0.05em] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  >
+                    Priority
+                    {filters.sortBy === 'priority' && <ArrowDown className="h-3 w-3 text-[var(--accent)]" />}
+                  </button>
+                </th>
                 <th className="hidden lg:table-cell w-[140px] px-2">Project</th>
                 <th className="hidden md:table-cell w-[150px] px-2">Labels</th>
-                <th className="w-[116px] px-2">Due</th>
+                <th className="w-[116px] px-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleSort('dueDate')}
+                    className="inline-flex items-center gap-1 uppercase tracking-[0.05em] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                  >
+                    Due
+                    {filters.sortBy === 'dueDate' && <ArrowDown className="h-3 w-3 text-[var(--accent)]" />}
+                  </button>
+                </th>
                 <th className="w-[120px] px-3 sm:px-4 text-right">Assignee</th>
               </tr>
             </thead>
@@ -108,8 +143,8 @@ export function ListView() {
                     onClick={() => setSelectedTaskId(task.id)}
                     className={`group h-11 cursor-pointer transition-colors ${
                       isSelected
-                        ? 'bg-[var(--accent-subtle)]/50'
-                        : 'bg-[var(--bg-surface)]/40 hover:bg-[var(--bg-surface)]'
+                        ? 'bg-[var(--accent-subtle)]/55'
+                        : 'bg-[var(--bg-app)] hover:bg-[var(--bg-surface-hover)]'
                     }`}
                   >
                     <td

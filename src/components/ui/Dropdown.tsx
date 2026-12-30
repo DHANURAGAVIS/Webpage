@@ -17,6 +17,7 @@ interface DropdownProps {
   onSelect: (value: string) => void;
   align?: 'left' | 'right';
   placement?: 'bottom' | 'top';
+  fullWidth?: boolean;
   widthClass?: string;
   header?: string;
   ariaLabel?: string;
@@ -29,6 +30,7 @@ export function Dropdown({
   onSelect,
   align = 'left',
   placement = 'bottom',
+  fullWidth = false,
   widthClass = 'w-48',
   header,
   ariaLabel,
@@ -58,7 +60,11 @@ export function Dropdown({
   }, [open]);
 
   return (
-    <div ref={rootRef} className="relative inline-flex" onClick={(e) => e.stopPropagation()}>
+    <div
+      ref={rootRef}
+      className={`relative ${fullWidth ? 'flex w-full' : 'inline-flex'}`}
+      onClick={(e) => e.stopPropagation()}
+    >
       <div
         role="button"
         tabIndex={0}
@@ -76,7 +82,7 @@ export function Dropdown({
             setOpen((v) => !v);
           }
         }}
-        className="inline-flex cursor-pointer"
+        className={`cursor-pointer ${fullWidth ? 'flex w-full' : 'inline-flex'}`}
       >
         {trigger}
       </div>

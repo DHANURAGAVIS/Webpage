@@ -180,6 +180,18 @@ export function FocusTimerWidget({
       <div className="my-4 flex flex-1 flex-col items-center justify-center">
         <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
           <svg width={size} height={size} className="-rotate-90">
+            {/* Subtle outer dial ticks */}
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius + 6}
+              fill="none"
+              stroke="var(--border)"
+              strokeWidth="1.5"
+              strokeDasharray="1.5 11.4"
+              strokeLinecap="round"
+              opacity="0.7"
+            />
             <circle
               cx={size / 2}
               cy={size / 2}
@@ -236,8 +248,10 @@ export function FocusTimerWidget({
           <button
             type="button"
             onClick={() => setRunning((r) => !r)}
-            className="inline-flex h-9 min-w-[116px] items-center justify-center gap-2 rounded-lg px-4 text-[12.5px] font-semibold text-white shadow-[var(--shadow-xs)] transition-all hover:opacity-92 cursor-pointer"
-            style={{ backgroundColor: running ? '#3f3f46' : accentColor }}
+            className={`inline-flex h-9 min-w-[118px] items-center justify-center gap-2 rounded-lg px-4 text-[12.5px] font-semibold shadow-[var(--shadow-xs)] transition-all hover:opacity-92 cursor-pointer ${
+              running ? 'bg-[var(--text-primary)] text-[var(--bg-app)]' : 'text-white'
+            }`}
+            style={running ? undefined : { backgroundColor: accentColor }}
           >
             {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
             {running ? 'Pause' : 'Start focus'}
@@ -276,7 +290,8 @@ export function FocusTimerWidget({
           )}
         </div>
         <Dropdown
-          widthClass="w-72"
+          fullWidth
+          widthClass="w-full min-w-[240px]"
           placement="top"
           header="Choose an assignment or task"
           value={selectedTaskId ?? '__none'}

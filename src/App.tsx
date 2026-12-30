@@ -24,7 +24,7 @@ function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar />
 
-        <main className="min-h-0 flex-1 overflow-hidden">
+        <main key={activeView} className="animate-fade-in min-h-0 flex-1 overflow-hidden">
           {activeView === 'overview' && <OverviewView />}
           {activeView === 'board' && <BoardView />}
           {activeView === 'list' && <ListView />}

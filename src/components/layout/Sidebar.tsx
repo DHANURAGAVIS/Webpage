@@ -339,7 +339,11 @@ export function Sidebar() {
               : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]'
           }`}
         >
-          <Settings className="h-[15px] w-[15px] shrink-0 text-[var(--text-tertiary)]" />
+          <Settings
+            className={`h-[15px] w-[15px] shrink-0 transition-colors ${
+              activeView === 'settings' ? 'text-[var(--accent)]' : 'text-[var(--text-tertiary)]'
+            }`}
+          />
           {!collapsed && <span className="flex-1 truncate text-left">Settings</span>}
         </button>
 

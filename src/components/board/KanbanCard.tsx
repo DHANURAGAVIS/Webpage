@@ -68,7 +68,7 @@ export function KanbanCardContent({ task, isOverlay, isDragging, onClick }: Kanb
         </div>
 
         {!isOverlay && (
-          <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity -mr-1 -my-1">
+          <div className="opacity-65 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity -mr-1 -my-1">
             <Dropdown
               align="right"
               widthClass="w-44"

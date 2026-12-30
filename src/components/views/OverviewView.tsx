@@ -8,6 +8,7 @@ import {
   Check,
   Flame,
   FolderPlus,
+  Play,
   Plus,
   Sparkles,
 } from 'lucide-react';
@@ -413,6 +414,19 @@ export function OverviewView() {
                               )}
                             </div>
                           </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleStartFocusOnTask(task.id);
+                            }}
+                            title="Focus on this task"
+                            aria-label={`Start focus timer for ${task.title}`}
+                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:bg-[var(--accent-subtle)] hover:text-[var(--accent)] transition-all cursor-pointer"
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                          </button>
 
                           <PriorityGlyph priority={task.priority} size={12} className="shrink-0 opacity-85" />
 
